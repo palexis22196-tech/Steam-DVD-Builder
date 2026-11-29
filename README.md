@@ -1,4 +1,4 @@
-<img width="779" height="779" alt="steam-dvd" src="https://github.com/user-attachments/assets/60d0c6a0-87ba-4639-a0b4-367e2fefb3fd" />
+<img width="250" alt="steam-dvd" src="https://github.com/user-attachments/assets/60d0c6a0-87ba-4639-a0b4-367e2fefb3fd" />
 <br>
 
 Hi, 
