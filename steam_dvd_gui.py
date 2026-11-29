@@ -1204,8 +1204,6 @@ class SteamDVDBuilderApp(tk.Tk):
         self.scale = max(1.0, self.dpi / 96.0)
 
         self.title("Steam DVD Backup Builder (Max 4 GB)")
-        self.geometry(f"{self.s(880)}x{self.s(660)}")
-        self.minsize(self.s(780), self.s(580))
         self._apply_window_icon()
 
         self.games: list[dict] = []
@@ -1221,6 +1219,7 @@ class SteamDVDBuilderApp(tk.Tk):
         self.status_var = tk.StringVar(value="Listo. Selecciona un juego para analizarlo.")
 
         self._build_ui()
+        self._fit_window()
         self.refresh_games()
 
     def _apply_window_icon(self):
@@ -1235,6 +1234,27 @@ class SteamDVDBuilderApp(tk.Tk):
         except Exception:
             pass
 
+    def _fit_window(self):
+        """Ajusta y centra la ventana para que todos los controles quepan sin estirarla."""
+        self.update_idletasks()
+        screen_w = self.winfo_screenwidth()
+        screen_h = self.winfo_screenheight()
+
+        req_w = self.winfo_reqwidth() + self.s(24)
+        req_h = self.winfo_reqheight() + self.s(24)
+
+        win_w = min(max(self.s(880), req_w), int(screen_w * 0.90))
+        win_h = min(max(self.s(700), req_h), int(screen_h * 0.85))
+
+        pos_x = max(0, (screen_w - win_w) // 2)
+        pos_y = max(0, (screen_h - win_h) // 2)
+
+        self.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
+        self.minsize(
+            min(self.s(720), int(screen_w * 0.80)),
+            min(self.s(540), int(screen_h * 0.75)),
+        )
+
     def s(self, px: int) -> int:
         return int(round(px * self.scale))
 
@@ -1248,9 +1268,9 @@ class SteamDVDBuilderApp(tk.Tk):
         main = ttk.Frame(self, padding=self.s(14))
         main.pack(fill=tk.BOTH, expand=True)
 
-        # --- Seccion 1: Carpeta de backups y limite ---
+        # --- Seccion 1 (arriba): Carpeta de backups y limite ---
         cfg_frame = ttk.LabelFrame(main, text="Configuracion del Backup", padding=self.s(10))
-        cfg_frame.pack(fill=tk.X, pady=(0, self.s(10)))
+        cfg_frame.pack(side=tk.TOP, fill=tk.X, pady=(0, self.s(10)))
 
         row1 = ttk.Frame(cfg_frame)
         row1.pack(fill=tk.X, pady=(0, self.s(8)))
@@ -1281,52 +1301,9 @@ class SteamDVDBuilderApp(tk.Tk):
             foreground="#555555",
         ).pack(side=tk.LEFT)
 
-        # --- Seccion 2: Buscador y lista de juegos ---
-        games_frame = ttk.LabelFrame(main, text="Juegos de Steam instalados", padding=self.s(10))
-        games_frame.pack(fill=tk.BOTH, expand=True, pady=(0, self.s(10)))
-
-        top_bar = ttk.Frame(games_frame)
-        top_bar.pack(fill=tk.X, pady=(0, self.s(8)))
-        ttk.Label(top_bar, text="Filtrar:").pack(side=tk.LEFT)
-        search_entry = ttk.Entry(top_bar, textvariable=self.search_var)
-        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=self.s(8))
-        self.search_var.trace_add("write", lambda *_: self._populate_tree())
-        ttk.Button(top_bar, text="Actualizar lista", command=self.refresh_games).pack(side=tk.LEFT)
-
-        tree_container = ttk.Frame(games_frame)
-        tree_container.pack(fill=tk.BOTH, expand=True)
-
-        columns = ("name", "appid", "path")
-        self.tree = ttk.Treeview(tree_container, columns=columns, show="headings", selectmode="browse")
-        self.tree.heading("name", text="Juego")
-        self.tree.heading("appid", text="AppID")
-        self.tree.heading("path", text="Ubicacion")
-
-        self.tree.column("name", width=self.s(290), anchor=tk.W)
-        self.tree.column("appid", width=self.s(90), anchor=tk.CENTER)
-        self.tree.column("path", width=self.s(380), anchor=tk.W)
-
-        scrollbar = ttk.Scrollbar(tree_container, orient=tk.VERTICAL, command=self.tree.yview)
-        self.tree.configure(yscrollcommand=scrollbar.set)
-
-        self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        self.tree.bind("<<TreeviewSelect>>", self.on_game_selected)
-
-        # --- Seccion 3: Resumen del escaneo inteligente ---
-        info_frame = ttk.LabelFrame(main, text="Analisis inteligente de empaquetado", padding=self.s(10))
-        info_frame.pack(fill=tk.X, pady=(0, self.s(10)))
-
-        self.analysis_label = ttk.Label(
-            info_frame,
-            text="Selecciona un juego de la lista para calcular cuantos archivos caben en el DVD.",
-            justify=tk.LEFT,
-        )
-        self.analysis_label.pack(anchor=tk.W)
-
-        # --- Seccion 4: Progreso y botones de accion ---
+        # --- Seccion 4 (anclada abajo primero): Progreso y botones ---
         bottom = ttk.Frame(main)
-        bottom.pack(fill=tk.X)
+        bottom.pack(side=tk.BOTTOM, fill=tk.X)
 
         self.progress = ttk.Progressbar(bottom, mode="determinate", maximum=100)
         self.progress.pack(fill=tk.X, pady=(0, self.s(6)))
@@ -1350,6 +1327,55 @@ class SteamDVDBuilderApp(tk.Tk):
             btn_row, text="Abrir carpeta creada", command=self.open_output_dir, state=tk.DISABLED
         )
         self.btn_open.pack(side=tk.RIGHT)
+
+        # --- Seccion 3 (anclada sobre los botones): Resumen del escaneo ---
+        info_frame = ttk.LabelFrame(main, text="Analisis inteligente de empaquetado", padding=self.s(10))
+        info_frame.pack(side=tk.BOTTOM, fill=tk.X, pady=(0, self.s(10)))
+
+        self.analysis_label = ttk.Label(
+            info_frame,
+            text="Selecciona un juego de la lista para calcular cuantos archivos caben en el DVD.",
+            justify=tk.LEFT,
+        )
+        self.analysis_label.pack(anchor=tk.W)
+
+        # --- Seccion 2 (rellena el espacio central restante): Lista de juegos ---
+        games_frame = ttk.LabelFrame(main, text="Juegos de Steam instalados", padding=self.s(10))
+        games_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True, pady=(0, self.s(10)))
+
+        top_bar = ttk.Frame(games_frame)
+        top_bar.pack(fill=tk.X, pady=(0, self.s(8)))
+        ttk.Label(top_bar, text="Filtrar:").pack(side=tk.LEFT)
+        search_entry = ttk.Entry(top_bar, textvariable=self.search_var)
+        search_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=self.s(8))
+        self.search_var.trace_add("write", lambda *_: self._populate_tree())
+        ttk.Button(top_bar, text="Actualizar lista", command=self.refresh_games).pack(side=tk.LEFT)
+
+        tree_container = ttk.Frame(games_frame)
+        tree_container.pack(fill=tk.BOTH, expand=True)
+
+        columns = ("name", "appid", "path")
+        self.tree = ttk.Treeview(
+            tree_container,
+            columns=columns,
+            show="headings",
+            selectmode="browse",
+            height=7,
+        )
+        self.tree.heading("name", text="Juego")
+        self.tree.heading("appid", text="AppID")
+        self.tree.heading("path", text="Ubicacion")
+
+        self.tree.column("name", width=self.s(290), anchor=tk.W)
+        self.tree.column("appid", width=self.s(90), anchor=tk.CENTER)
+        self.tree.column("path", width=self.s(380), anchor=tk.W)
+
+        scrollbar = ttk.Scrollbar(tree_container, orient=tk.VERTICAL, command=self.tree.yview)
+        self.tree.configure(yscrollcommand=scrollbar.set)
+
+        self.tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.tree.bind("<<TreeviewSelect>>", self.on_game_selected)
 
     def choose_output_dir(self):
         folder = filedialog.askdirectory(title="Seleccionar carpeta donde guardar los backups DVD")
